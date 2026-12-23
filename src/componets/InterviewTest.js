@@ -399,13 +399,9 @@ const InterviewTest = () => {
    };
 
   const handleDocSubmit = async () => {
-    if (
-      !documents.identity_docs ||
-      !documents.edu_certificate ||
-      !documents.experience
-    ) {
-      setDocError("Please upload all required documents before submitting.");
-      return;
+   if (!documents.edu_certificate) {
+    setDocError("Please upload your education certificate before submitting.");
+    return;
     }
 
     setDocError("");
@@ -494,10 +490,20 @@ const InterviewTest = () => {
     }
   };
 
-  const handleOptionSelect = (qid, optionIdx) => {
-    if (submitting) return;
-    setAnswers((prev) => ({ ...prev, [qid]: optionIdx }));
-  };
+const handleOptionSelect = (qid, optionIdx) => {
+  if (submitting || isSubmittingTestRef.current) return;
+
+  setAnswers((prev) => {
+    const updatedAnswers = {
+      ...prev,
+      [qid]: optionIdx,
+    };
+
+    answersRef.current = updatedAnswers;
+
+    return updatedAnswers;
+  });
+};
 
   const goToQuestion = (idx) => {
     if (submitting) return;
@@ -524,53 +530,52 @@ const InterviewTest = () => {
     }
   };
 
-  const handleSubmitTest = async () => {
-    if (isSubmittingTestRef.current || submissionCompletedRef.current) return;
-    if (!testData?.test_id) {
-      setResultMsg("Test details are missing. Please start the test again.");
-      return;
-    }
+ const handleSubmitTest = async () => {
+  if (isSubmittingTestRef.current || submissionCompletedRef.current) return;
 
-    const formattedAnswers = Object.keys(answers).map((qid) => ({
-      question_id: Number(qid),
-      selected: Number(answers[qid]),
-    }));
-    if (formattedAnswers.length === 0) {
-      setResultMsg("Please answer at least one question before submitting.");
-      return;
-    }
+  if (!testData?.test_id) {
+    setResultMsg("Test details are missing. Please start the test again.");
+    return;
+  }
 
-    isSubmittingTestRef.current = true;
-    setShowSwitchWarning(false);
-    setSubmitting(true);
-    setResultMsg("");
-    try {
-      const payload = {
-        test_id: testData.test_id,
-        answers: formattedAnswers,
-      };
-      const res = await api.post(API_SUBMIT, payload);
-      if (res.data && (res.data.success || res.data.score !== undefined)) {
-        setResultMsg(
-          `You scored ${res.data.score ?? 0} out of ${
-            res.data.total_marks ?? totalQuestions
-          } (${res.data.percentage ?? 0}%).`,
-        );
-      } else {
-        setResultMsg(res.data?.message || "Test submitted successfully.");
-      }
-      setShowResultModal(true);
-    } catch (err) {
-      setResultMsg(
-        err.response?.data?.message ||
-          "Test submission failed. Please try again.",
-      );
-      setShowResultModal(true);
-    } finally {
-      submissionCompletedRef.current = true;
-      setSubmitting(false);
-    }
-  };
+  const formattedAnswers = Object.keys(answers).map((qid) => ({
+    question_id: Number(qid),
+    selected: Number(answers[qid]),
+  }));
+
+  if (formattedAnswers.length === 0) {
+    setResultMsg("Please answer at least one question before submitting.");
+    return;
+  }
+
+  isSubmittingTestRef.current = true;
+  setShowSwitchWarning(false);
+  setSubmitting(true);
+  setResultMsg("");
+
+  try {
+    const payload = {
+      test_id: testData.test_id,
+      answers: formattedAnswers,
+    };
+
+    await api.post(API_SUBMIT, payload);
+
+    setResultMsg("Test Submitted Successfully.");
+    setShowResultModal(true);
+
+  } catch (err) {
+    setResultMsg(
+      err.response?.data?.message ||
+      "Test submission failed. Please try again."
+    );
+    setShowResultModal(true);
+
+  } finally {
+    submissionCompletedRef.current = true;
+    setSubmitting(false);
+  }
+};
 
   // Keep submitTestRef updated with latest handleSubmitTest
   submitTestRef.current = handleSubmitTest;
@@ -595,17 +600,9 @@ const InterviewTest = () => {
     setShowResultModal(false);
   };
 
-  const getResultMessage = () => {
-    if (!resultMsg) return "Your test has been submitted successfully.";
-    const scoreMatch = resultMsg.match(/(\d+(?:\.\d+)?)%/);
-    if (scoreMatch) {
-      const percentage = parseFloat(scoreMatch[1]);
-      if (percentage >= 70) {
-        return `Congratulations! You are qualified. Our team will connect with you.`;
-      }
-    }
-    return `You scored below the qualifying mark. Please try again.`;
-  };
+ const getResultMessage = () => {
+  return "Your test has been submitted successfully.";
+};
 
   const isQualified = () => {
     const scoreMatch = resultMsg.match(/(\d+(?:\.\d+)?)%/);
@@ -696,7 +693,7 @@ const InterviewTest = () => {
                         <div className="col-md-6">
                           <label className="form-label small text-muted">
                             Identity Document{" "}
-                            <span className="text-danger">*</span>
+                            
                           </label>
                            <input
                              className="form-control"
@@ -707,10 +704,10 @@ const InterviewTest = () => {
                              disabled={hasExistingDocs || docSubmitted}
                            />
                           <div
-                            className={`form-text small ${!documents.identity_docs ? "text-danger" : ""}`}
+                            className={`form-text small ${!documents.identity_docs ? "text-dark" : ""}`}
                           >
-                            {!documents.identity_docs &&
-                              "Upload a valid ID proof such as Aadhaar, PAN, Passport, or Driving License."}
+                           {!documents.identity_docs &&
+  "Upload a valid ID proof such as Aadhaar Card, PAN Card, Passport, or Driving Licence."}
                           </div>
                         </div>
                         <div className="col-md-6">
@@ -736,7 +733,7 @@ const InterviewTest = () => {
                         <div className="col-md-6">
                           <label className="form-label small text-muted">
                             Experience Document{" "}
-                            <span className="text-danger">*</span>
+                          
                           </label>
                            <input
                              className="form-control"
@@ -747,10 +744,10 @@ const InterviewTest = () => {
                              disabled={hasExistingDocs || docSubmitted}
                            />
                           <div
-                            className={`form-text small ${!documents.experience ? "text-danger" : ""}`}
+                            className={`form-text small ${!documents.experience ? "text-dark" : ""}`}
                           >
-                            {!documents.experience &&
-                              "Upload one PDF or image containing your experience certificate or relevant work proof."}
+                           {!documents.experience &&
+  "Upload one PDF or image containing your experience certificate or relevant experience documents."}
                           </div>
                         </div>
                       </div>
@@ -996,34 +993,36 @@ const InterviewTest = () => {
                         Time Left: <strong>{timeLeft}s</strong>
                       </div>
 
-                      <div className="interview-options">
-                        {currentQuestion.options.map((opt, idx) => {
-                          const selected = answers[currentQuestion.id] === idx;
-                          const isAnswered = answers[currentQuestion.id] !== undefined;
-                          return (
-                            <label
-                              key={idx}
-                              className={`interview-option ${
-                                selected ? "selected" : ""
-                              }`}
-                            >
-                              <input
-                                type="radio"
-                                name={`q-${currentQuestion.id}`}
-                                checked={selected}
-                                onChange={() =>
-                                  handleOptionSelect(currentQuestion.id, idx)
-                                }
-                                disabled={submitting || isAnswered}
-                              />
-                              <span className="option-letter">
-                                {String.fromCharCode(65 + idx)}
-                              </span>
-                              <span className="option-text">{opt}</span>
-                            </label>
-                          );
-                        })}
-                      </div>
+  <div className="interview-options">
+  {currentQuestion.options.map((opt, idx) => {
+    const selected = answers[currentQuestion.id] === idx;
+
+    return (
+      <label
+        key={idx}
+        className={`interview-option ${
+          selected ? "selected" : ""
+        }`}
+      >
+        <input
+          type="radio"
+          name={`q-${currentQuestion.id}`}
+          checked={selected}
+          onChange={() =>
+            handleOptionSelect(currentQuestion.id, idx)
+          }
+          disabled={submitting}
+        />
+
+        <span className="option-letter">
+          {String.fromCharCode(65 + idx)}
+        </span>
+
+        <span className="option-text">{opt}</span>
+      </label>
+    );
+  })}
+</div>
 
                       <div className="d-flex justify-content-end mt-4">
                         <Button
