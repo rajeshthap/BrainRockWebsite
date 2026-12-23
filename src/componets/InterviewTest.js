@@ -707,7 +707,7 @@ const handleOptionSelect = (qid, optionIdx) => {
                             className={`form-text small ${!documents.identity_docs ? "text-dark" : ""}`}
                           >
                            {!documents.identity_docs &&
-  "Upload a valid ID proof such as Aadhaar Card, PAN Card, Passport, or Driving Licence."}
+                           "Upload a valid ID proof such as Aadhaar Card, PAN Card, Passport, or Driving Licence."}
                           </div>
                         </div>
                         <div className="col-md-6">
